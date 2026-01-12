@@ -164,6 +164,166 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Load initial data
+    // --- File Upload Logic ---
+    const csvFileInput = document.getElementById('csvFile');
+    const fileNameDisplay = document.getElementById('fileName');
+    const uploadBtn = document.getElementById('uploadBtn');
+
+    csvFileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            fileNameDisplay.textContent = e.target.files[0].name;
+        }
+    });
+
+    uploadBtn.addEventListener('click', async () => {
+        const file = csvFileInput.files[0];
+        if (!file) {
+            alert("Por favor seleccione un archivo CSV primero.");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('model', document.getElementById('modelSelect').value);
+
+        // Show loading state
+        uploadBtn.textContent = "Procesando...";
+        uploadBtn.disabled = true;
+
+        try {
+            const response = await fetch('/api/upload/', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken') // Function to get Django CSRF token
+                }
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                updateTableWithRealData(result.data);
+            } else {
+                alert(`Error: ${result.error || 'Fallo desconocido'}`);
+            }
+
+        } catch (error) {
+            console.error('Error uploading file:', error);
+            alert("Error de conexión al subir archivo.");
+        } finally {
+            uploadBtn.textContent = "Predecir con Datos Reales";
+            uploadBtn.disabled = false;
+        }
+    });
+
+    // --- Single Email Prediction Logic ---
+    const predictEmailBtn = document.getElementById('predictEmailBtn');
+    const emailText = document.getElementById('emailText');
+    const singleResult = document.getElementById('singleResult');
+
+    predictEmailBtn.addEventListener('click', async () => {
+        const text = emailText.value.trim();
+        if (!text) {
+            alert("Por favor escribe un texto primero.");
+            return;
+        }
+
+        const modelName = document.getElementById('modelSelect').value;
+        singleResult.textContent = "Analizando...";
+        singleResult.style.color = "#aaa";
+        predictEmailBtn.disabled = true;
+
+        try {
+            const response = await fetch('/api/predict/', {
+                method: 'POST',
+                body: JSON.stringify({ text: text, model: modelName }),
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                singleResult.textContent = `Predicción: ${result.prediction}`;
+                singleResult.style.color = result.prediction === 'spam' ? '#ef4444' : '#10b981';
+            } else {
+                singleResult.textContent = "Error";
+                alert(`Error: ${result.error}`);
+            }
+
+        } catch (error) {
+            console.error('Error predicting email:', error);
+            singleResult.textContent = "Error de conexión";
+        } finally {
+            predictEmailBtn.disabled = false;
+        }
+    });
+
+    function updateTableWithRealData(data) {
+        const tableBody = document.querySelector('#dataTable tbody');
+        const tableHead = document.querySelector('#dataTable thread > tr') || document.querySelector('#dataTable thead tr');
+
+        tableBody.innerHTML = '';
+
+        if (!data || data.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="4">No hay datos retornados</td></tr>';
+            return;
+        }
+
+        // Dynamically update headers if columns differ, but for consistency we'll try to map common names 
+        // or just dump the columns.
+        const columns = Object.keys(data[0]);
+
+        // Rebuild Headers
+        tableHead.innerHTML = '';
+        columns.forEach(col => {
+            const th = document.createElement('th');
+            th.textContent = col;
+            th.style.padding = '10px';
+            tableHead.appendChild(th);
+        });
+
+        // Populate Rows
+        data.forEach(row => {
+            const tr = document.createElement('tr');
+            tr.style.borderBottom = '1px solid #333';
+
+            columns.forEach(col => {
+                const td = document.createElement('td');
+                td.style.padding = '10px';
+
+                // Highlight prediction column
+                if (col === 'prediction') {
+                    td.style.fontWeight = 'bold';
+                    td.style.color = '#10b981';
+                }
+
+                td.textContent = row[col];
+                tr.appendChild(td);
+            });
+
+            tableBody.appendChild(tr);
+        });
+    }
+
+    // Helper to get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Load initial data (mock)
     updateAllCharts(document.getElementById('modelSelect').value);
 });

@@ -29,7 +29,31 @@
                         <option value="SVM">Máquina de Vectores de Soporte (SVM)</option>
                     </select>
                 </div>
-                <button id="generateBtn">Generar Gráfica</button>
+                
+                <div class="upload-wrapper" style="margin-left: 20px; display: flex; align-items: center; gap: 10px;">
+                    <label for="csvFile" class="btn-secondary" style="cursor: pointer; padding: 8px 16px; background: #333; border-radius: 6px;">
+                        📂 Cargar CSV
+                        <input type="file" id="csvFile" accept=".csv" style="display: none;">
+                    </label>
+                    <span id="fileName" style="font-size: 0.8rem; color: #aaa;"></span>
+                    <button id="uploadBtn" style="background: var(--accent-color); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;">
+                        Predecir con Datos Reales
+                    </button>
+                </div>
+
+                <div style="flex-grow: 1;"></div>
+                
+                <!-- NEW: Single Email Prediction -->
+                <div class="email-predict-wrapper" style="display: flex; gap: 10px; align-items: center; margin-left: 20px;">
+                    <textarea id="emailText" placeholder="Escribe el texto del correo aquí..." style="padding: 8px; border-radius: 6px; border: 1px solid #555; background: #222; color: white; height: 38px; resize: none;"></textarea>
+                    <button id="predictEmailBtn" style="background: #10b981; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;">
+                        Verificar Ham/Spam
+                    </button>
+                    <span id="singleResult" style="font-weight: bold; margin-left: 10px;"></span>
+                </div>
+
+                <div style="flex-grow: 1;"></div>
+                <button id="generateBtn" style="display: none;">Generar Gráfica</button> <!-- Hidden as we focus on real data now -->
             </div>
 
             <div class="dashboard-grid">
